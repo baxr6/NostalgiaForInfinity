@@ -2,9 +2,11 @@
 # GitHub runner version of run.sh: ARM YEAR SLICE, data in /w/data, markets offline (FT_MARKETS_FILE), output in rw507/out.
 set -u; ARM=$1; Y=$2; S=$3; export RW=/w/rw507; O=$RW/out/$ARM/${Y}_$S
 # arms named bk* run the NFI book config (6 slots, unlimited stake, 10,000 wallet)
-CFG=rw.json; [[ $ARM == bk* ]] && CFG=book.json; [[ $ARM == fw* ]] && CFG=fwd.json ; [[ $ARM == fd* ]] && CFG=fwdef.json
+CFG=rw.json; [[ $ARM == bk* ]] && CFG=book.json; [[ $ARM == fw* ]] && CFG=fwd.json ; [[ $ARM == fd* ]] && CFG=fwdef.json ; [[ $ARM == sg* ]] && CFG=sg.json
 # arms named fw* run the forward-test config (20 slots, unlimited stake, 10,000 wallet, all signals on); slice "all" = every pair of the year
 mkdir -p $O/ud
+# arms named sg*: one shared strategy file (arms/sg), signal picked per job by a config (sg<N> = only signal N, sgr = random null entries)
+SP=$RW/arms/$ARM; SIG=""; if [[ $ARM == sg* ]]; then SP=$RW/arms/sg; python3 $RW/sigcfg.py $ARM $SP/NostalgiaForInfinityX8_507.py $O/sig.json || exit 1; SIG="--config $O/sig.json"; fi
 # arms named speed*: paired populate_indicators CPU timing (rw507/speed), no backtest
 if [[ $ARM == speed* ]]; then
   XC=${XC:-binance}; P=$RW/speed
@@ -27,7 +29,7 @@ fi
 echo "{\"pairlists\":[{\"method\":\"StaticPairList\"}],\"exchange\":{\"name\":\"$XC\",\"pair_whitelist\":$PAIRS,\"pair_blacklist\":[]}}" > $O/pl.json
 echo "=== $ARM $Y s$S $TR start $(date -u +%T)"
 freqtrade backtesting --config $RW/cfg/exampleconfig.json --config $RW/cfg/trading_mode-futures.json --config $RW/cfg/$CFG \
-  --config $O/pl.json --strategy NostalgiaForInfinityX8_507 --strategy-path $RW/arms/$ARM --userdir $O/ud \
+  --config $O/pl.json $SIG --strategy NostalgiaForInfinityX8_507 --strategy-path $SP --userdir $O/ud \
   --datadir /w/data/$XC --timerange $TR --fee 0.0005 --cache none --export ${EXPORT:-trades} > $O/run.log 2>&1
 RC=$?; ls $O/ud/backtest_results/*.zip >/dev/null 2>&1 || RC=9
 grep -E "is not compatible|Removing" $O/run.log | head -3
