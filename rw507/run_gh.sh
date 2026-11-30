@@ -2,11 +2,11 @@
 # GitHub runner version of run.sh: ARM YEAR SLICE, data in /w/data, markets offline (FT_MARKETS_FILE), output in rw507/out.
 set -u; ARM=$1; Y=$2; S=$3; export RW=/w/rw507; O=$RW/out/$ARM/${Y}_$S
 # arms named bk* run the NFI book config (6 slots, unlimited stake, 10,000 wallet)
-CFG=rw.json; [[ $ARM == bk* ]] && CFG=book.json; [[ $ARM == fw* ]] && CFG=fwd.json ; [[ $ARM == fd* ]] && CFG=fwdef.json ; [[ $ARM == sg* ]] && CFG=sg.json
+CFG=rw.json; [[ $ARM == bk* ]] && CFG=book.json; [[ $ARM == fw* ]] && CFG=fwd.json ; [[ $ARM == fd* ]] && CFG=fwdef.json ; [[ $ARM == sg* ]] && CFG=sg.json ; [[ $ARM == tr* ]] && CFG=sg.json
 # arms named fw* run the forward-test config (20 slots, unlimited stake, 10,000 wallet, all signals on); slice "all" = every pair of the year
 mkdir -p $O/ud
 # arms named sg*: one shared strategy file (arms/sg), signal picked per job by a config (sg<N> = only signal N, sgr = random null entries)
-SP=$RW/arms/$ARM; SIG=""; if [[ $ARM == sg* ]]; then SP=$RW/arms/sg; python3 $RW/sigcfg.py $ARM $SP/NostalgiaForInfinityX8_507.py $O/sig.json || exit 1; SIG="--config $O/sig.json"; fi
+SP=$RW/arms/$ARM; SIG=""; if [[ $ARM == sg* || $ARM == tr* ]]; then SP=$RW/arms/${ARM:0:2}; python3 $RW/sigcfg.py $ARM $SP/NostalgiaForInfinityX8_507.py $O/sig.json || exit 1; SIG="--config $O/sig.json"; fi
 # arms named speed*: paired populate_indicators CPU timing (rw507/speed), no backtest
 if [[ $ARM == speed* ]]; then
   XC=${XC:-binance}; P=$RW/speed
