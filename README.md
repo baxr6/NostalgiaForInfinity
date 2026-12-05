@@ -5,7 +5,7 @@ Binance futures, 82 windows (78 yearly 2021–2026 plus 4 windows on 80 extra pa
 | folder | head | compared |
 |---|---|---|
 | `1546/` | `779b0c600` | `main` v18.0.379 (`6a85f9960`) vs the head with signal 507 on |
-| `1592/` | `5a26c157d` | the head with signal 14 off vs on |
+| `1592/` | `55e4aabf1` | `main` v18.0.380 (`fe5adfb67`) vs the head with signal 14 on |
 
 - `60_windows.csv`, `book_windows.csv`: per window, off vs on: trades, net, real losses, drawdown, liquidations, the signal's own trades and net, displaced trades, net change.
 - `60_displaced_by_tag.csv`, `book_displaced_by_tag.csv`: other signals' trades pushed out (displaced) or added, per tag.
