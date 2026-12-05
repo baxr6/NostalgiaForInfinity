@@ -4,12 +4,13 @@ Binance futures, 82 windows (78 yearly 2021–2026 plus 4 windows on 80 extra pa
 
 | folder | head | compared |
 |---|---|---|
-| `1546/` | `8ae121675` | the head with signal 507 off vs on |
+| `1546/` | `779b0c600` | `main` v18.0.379 (`6a85f9960`) vs the head with signal 507 on |
 | `1592/` | `5a26c157d` | the head with signal 14 off vs on |
 
 - `60_windows.csv`, `book_windows.csv`: per window, off vs on: trades, net, real losses, drawdown, liquidations, the signal's own trades and net, displaced trades, net change.
 - `60_displaced_by_tag.csv`, `book_displaced_by_tag.csv`: other signals' trades pushed out (displaced) or added, per tag.
 - `60_displaced_trades.csv`, `book_displaced_trades.csv`: every displaced trade (off only) and every added trade (on only).
-- `parity.txt`: the head with the signal off vs `main` v18.0.248 (`e754f6980`), trade for trade (pair, open, close, tag, exit, profit).
+- `parity.txt`: the head with the signal off vs `main`, trade for trade (pair, open, close, tag, exit, profit), and entries per candle.
+- `cpu.txt`: `populate_indicators` CPU per pair, the head with the signal off and on vs `main`.
 
 `real loss` = `profit_abs <= 0` and not `force_exit`. Pairs on the binance blacklist are left out of the counts.
