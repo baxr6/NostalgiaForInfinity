@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# One rig run at a time; a new push waits for the running one instead of stacking.
+concurrency:
+  group: rw507
+  cancel-in-progress: false
+
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -18,15 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: m
-        run: echo "matrix=$(jq -c . rw507/jobs.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          n=$(jq length rw507/jobs.json); echo "jobs: $n"
+          [ "$n" -le 100 ] || { echo "too many jobs ($n > 100): split the push"; exit 1; }
+          echo "matrix=$(jq -c . rw507/jobs.json)" >> "$GITHUB_OUTPUT"
 
   backtest:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: ${{ (matrix.y == 'F' || matrix.y == 'G' || matrix.s == 'all') && 350 || 120 }}  # multi-year windows run long
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 10
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
