@@ -19,9 +19,10 @@ from NostalgiaForInfinityX8 import NostalgiaForInfinityX8
 NOW = datetime(2026, 10, 24, 12, tzinfo=timezone.utc)
 
 
-def fill(trade, entry, amount, price):
+def fill(trade, entry, amount, price, tag="fixture", filled_at=None):
   side = trade.entry_side if entry else trade.exit_side
-  filled_at = trade.open_date_utc + timedelta(minutes=5 * len(trade.orders))
+  if filled_at is None:
+    filled_at = trade.open_date_utc + timedelta(minutes=5 * len(trade.orders))
   trade.orders.append(
     Order(
       order_id=f"{trade.id}-{len(trade.orders) + 1}",
@@ -30,7 +31,7 @@ def fill(trade, entry, amount, price):
       ft_is_open=False,
       ft_amount=amount,
       ft_price=price,
-      ft_order_tag="fixture",
+      ft_order_tag=tag,
       status="closed",
       side=side,
       order_type="limit",
@@ -350,15 +351,18 @@ def test_inclusive_exit_keeps_confirmation_profit_veto(profit_case, tmp_path):
   assert not strategy.confirm_trade_exit(trade.pair, trade, "limit", trade.amount, rate, "gtc", reason, NOW)
 
 
-@pytest.mark.parametrize("scenario", ["default_off", "derisk_off", "above_limit", "at_limit", "custom_limit"])
+@pytest.mark.parametrize("scenario", ["off", "derisk_off", "above_limit", "at_limit", "custom_limit"])
 def test_stake_abandon_uses_whole_trade_loss_and_first_entry_stake(
   profit_case: tuple[NostalgiaForInfinityX8, Trade], tmp_path, scenario: str
 ) -> None:
   fixture_strategy, trade = profit_case
   futures = fixture_strategy.is_futures_mode
-  parameters = {"derisk_enable": scenario != "derisk_off", "system_v4_bad_trade_exit_enable": False}
-  if scenario != "default_off":
-    parameters["stake_abandon_enable"] = True
+  parameters = {
+    "derisk_enable": scenario != "derisk_off",
+    "system_v4_bad_trade_exit_enable": False,
+    "stake_abandon_enable": scenario != "off",
+    "stake_abandon_loss_ratio_futures": 1.0,
+  }
   if scenario == "custom_limit":
     parameters["stake_abandon_loss_ratio_futures"] = 0.90
     parameters["stake_abandon_loss_ratio_spot"] = 0.30
@@ -382,7 +386,7 @@ def test_stake_abandon_uses_whole_trade_loss_and_first_entry_stake(
   rate = 120.0 if trade.is_short else 72.0
   if scenario in ("above_limit", "custom_limit"):
     rate += -1.0 if trade.is_short else 1.0
-  elif scenario in ("default_off", "derisk_off"):
+  elif scenario in ("off", "derisk_off"):
     rate += 1.0 if trade.is_short else -1.0
 
   reason = custom_exit((strategy, trade), rate)
@@ -401,6 +405,7 @@ def test_stake_abandon_normalizes_smaller_rebuy_entry(
 ) -> None:
   strategy, trade = profit_case
   strategy.stake_abandon_enable = True
+  strategy.stake_abandon_loss_ratio_futures = 1.0
   strategy.system_v4_bad_trade_exit_enable = False
   strategy.long_exit_rebuy = MagicMock(return_value=(False, None))
   strategy.short_exit_rebuy = MagicMock(return_value=(False, None))
@@ -441,16 +446,18 @@ def test_stake_abandon_skips_grind_mode_trades(
   assert reason == (None if grind_mode else f"exit_abandon_stake ( {trade.enter_tag})")
 
 
-@pytest.mark.parametrize("scenario", ["default_off", "below_limit", "at_limit", "not_v4"])
+@pytest.mark.parametrize("scenario", ["off", "below_limit", "at_limit", "not_v4"])
 def test_grind_mode_stop_uses_whole_trade_loss_and_first_entry_stake(
   profit_case: tuple[NostalgiaForInfinityX8, Trade], tmp_path, scenario: str
 ) -> None:
   fixture_strategy, trade = profit_case
   if trade.is_short:
     pytest.skip("The grind mode stop is in long_exit_grind; short grind mode has no exit route.")
-  parameters = {"system_v4_bad_trade_exit_enable": False}
-  if scenario != "default_off":
-    parameters["grind_mode_stop_enable"] = True
+  parameters = {
+    "system_v4_bad_trade_exit_enable": False,
+    "grind_mode_stop_enable": scenario != "off",
+    "grind_mode_stop_loss_ratio_futures": 2.40,
+  }
   strategy = NostalgiaForInfinityX8(
     fixture_strategy.config
     | {
@@ -473,6 +480,34 @@ def test_grind_mode_stop_uses_whole_trade_loss_and_first_entry_stake(
 
   stops = scenario == "at_limit"
   assert reason == ("exit_long_grind_stoploss ( 120)" if stops else None)
+
+
+@pytest.mark.parametrize(
+  "scenario", ["before_deadline", "at_deadline", "grind_derisk", "above_entry", "no_derisk", "disabled"]
+)
+def test_derisk_deadline_closes_long_still_below_entry(profit_case, scenario):
+  strategy, trade = profit_case
+  strategy.bad_trade_controller_stale_exit_enable = False
+  if scenario == "disabled":
+    strategy.bad_trade_controller_derisk_deadline_enable = False
+  fill(trade, True, 10.0, 100.0)
+  derisk_age = timedelta(days=13.9 if scenario == "before_deadline" else 14.0)
+  tag = (
+    "grind_1_derisk"
+    if scenario == "grind_derisk"
+    else ("exit_long_quick" if scenario == "no_derisk" else "derisk_level_1")
+  )
+  fill(trade, False, 2.0, 110.0 if trade.is_short else 90.0, tag=tag, filled_at=NOW - derisk_age)
+  # Below the average entry for a long (above for a short) unless the price is back over it.
+  rate = 101.0 if scenario == "above_entry" else 95.0
+  if trade.is_short:
+    rate = 200.0 - rate
+
+  reason = custom_exit(profit_case, rate)
+
+  # Shorts keep the deadline off by default.
+  closes = not trade.is_short and scenario in ("at_deadline", "grind_derisk")
+  assert reason == (f"exit_bad_trade_derisked_14d ( {trade.enter_tag})" if closes else None)
 
 
 @pytest.mark.parametrize("ema_age_col", ["EMA_50_AGE_1d", "EMA_200_AGE_1d"])

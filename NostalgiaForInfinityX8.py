@@ -753,10 +753,17 @@ class NostalgiaForInfinityX8(IStrategy):
   bad_trade_controller_stale_min_age_days = 100.0
   bad_trade_controller_stale_max_daily_range_pct = 7.0
   bad_trade_controller_stale_min_adverse_move_pct = 10.0
+  # De-risk deadline. A losing position still below its average entry this many days after its
+  # first de-risk sell (de-risk level or grind de-risk) is closed. De-risked longs that recover do so
+  # fast (median 7 days, 63 % within 14); past 14 days half of them never recover and they carry
+  # almost all of the loss.
+  bad_trade_controller_derisk_deadline_enable = True
+  bad_trade_controller_derisk_deadline_short_enable = False
+  bad_trade_controller_derisk_deadline_days = 14.0
   # Optional full exit on a whole-trade loss measured against the first entry stake.
-  stake_abandon_enable = False
+  stake_abandon_enable = True
   stake_abandon_loss_ratio_spot = 0.35
-  stake_abandon_loss_ratio_futures = 1.0
+  stake_abandon_loss_ratio_futures = 1.5
   # De-risk hold. A position that reaches a de-risk level while its own daily trend is still intact
   # is usually an overshoot that comes back; one that reaches it during a real daily breakdown is
   # not. Measured on the seven-year gms0 baseline with the ladder's real fires: the one fire the
@@ -925,9 +932,9 @@ class NostalgiaForInfinityX8(IStrategy):
   grind_mode_first_entry_stop_threshold_spot = -0.20
   grind_mode_first_entry_stop_threshold_futures = -0.20
   # Whole-trade stop for grind mode on system v4 trades, as a loss ratio of the first entry stake.
-  grind_mode_stop_enable = False
+  grind_mode_stop_enable = True
   grind_mode_stop_loss_ratio_spot = 0.80
-  grind_mode_stop_loss_ratio_futures = 2.40
+  grind_mode_stop_loss_ratio_futures = 4.50
   grind_mode_max_slots = 1
   grind_mode_coins = [
     "AAVE",
@@ -1241,6 +1248,9 @@ class NostalgiaForInfinityX8(IStrategy):
       "bad_trade_controller_stale_min_age_days",
       "bad_trade_controller_stale_max_daily_range_pct",
       "bad_trade_controller_stale_min_adverse_move_pct",
+      "bad_trade_controller_derisk_deadline_enable",
+      "bad_trade_controller_derisk_deadline_short_enable",
+      "bad_trade_controller_derisk_deadline_days",
       "bad_trade_controller_derisk_hold_enable",
       "bad_trade_controller_derisk_hold_short_enable",
       "bad_trade_controller_derisk_hold_roc_9_1d",
@@ -1774,8 +1784,9 @@ class NostalgiaForInfinityX8(IStrategy):
     current_rate: float,
     last_candle,
     filled_entries: "Orders",
+    filled_exits: "Orders",
   ) -> Optional[str]:
-    """Return a structure-break or stale-position exit reason."""
+    """Return a structure-break, stale-position or de-risk deadline exit reason."""
     daily_ema_gap_pct, first_entry_adverse_move_pct = self._bad_trade_controller_ema_gap_and_adverse_move(
       trade, current_rate, last_candle, filled_entries
     )
@@ -1809,6 +1820,24 @@ class NostalgiaForInfinityX8(IStrategy):
       and trade_age_days >= self.bad_trade_controller_stale_min_age_days
     ):
       return f"exit_bad_trade_abandon_{trade_age_days:.0f}d"
+
+    derisk_deadline_enable = (
+      self.bad_trade_controller_derisk_deadline_short_enable
+      if trade.is_short
+      else self.bad_trade_controller_derisk_deadline_enable
+    )
+    if derisk_deadline_enable and (
+      current_rate > trade.open_rate if trade.is_short else current_rate < trade.open_rate
+    ):
+      derisk_times = []
+      for order in filled_exits:
+        order_tag = order.ft_order_tag.partition(" ")[0] if order.ft_order_tag is not None else ""
+        if order_tag.startswith("derisk_level_") or (order_tag.startswith("grind_") and order_tag.endswith("_derisk")):
+          derisk_times.append(order.order_filled_utc)
+      if derisk_times:
+        derisk_age_days = (current_time - min(derisk_times)).total_seconds() / 86400.0
+        if derisk_age_days >= self.bad_trade_controller_derisk_deadline_days:
+          return f"exit_bad_trade_derisked_{derisk_age_days:.0f}d"
     return None
 
   def _bad_trade_controller_derisk_hold(self, last_candle, is_short: bool = False) -> bool:
@@ -2103,7 +2132,7 @@ class NostalgiaForInfinityX8(IStrategy):
       profit_stake < 0.0 or (self.inclusive_bad_trade_exit_enable and current_profit < 0.0)
     ):
       bad_trade_exit_reason = self._bad_trade_controller_exit_reason(
-        trade, current_time, current_rate, last_candle, filled_entries
+        trade, current_time, current_rate, last_candle, filled_entries, filled_exits
       )
       if bad_trade_exit_reason is not None:
         return f"{bad_trade_exit_reason} ( {enter_tag})"
@@ -50077,6 +50106,13 @@ class NostalgiaForInfinityX8(IStrategy):
           self.system_v4_derisk_level_1_futures[0] if is_futures_mode else self.system_v4_derisk_level_1_spot[0]
         ) / trade_leverage and self._bad_trade_controller_capitulation(last_candle, False):
           is_long_grind_entry = False
+        # g28 at most 2 per trade
+        if (
+          is_long_grind_entry
+          and (self._grind_entry_tag == "g28")
+          and ((trade.get_custom_data(key="grind_g28_count") or 0) >= 2)
+        ):
+          is_long_grind_entry = False
       return is_long_grind_entry
 
     def long_grind_4_fallback_entry():
@@ -50397,6 +50433,8 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_1_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
+        if self._grind_entry_tag == "g28":
+          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_1_entry"
         if has_order_tags:
           return buy_amount, order_tag
@@ -50533,6 +50571,8 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_2_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
+        if self._grind_entry_tag == "g28":
+          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_2_entry"
         if has_order_tags:
           return buy_amount, order_tag
@@ -50669,6 +50709,8 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_3_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
+        if self._grind_entry_tag == "g28":
+          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_3_entry"
         if has_order_tags:
           return buy_amount, order_tag
@@ -50807,6 +50849,8 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_4_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
+        if self._grind_entry_tag == "g28":
+          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_4_entry"
         if has_order_tags:
           return buy_amount, order_tag
@@ -50947,6 +50991,8 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_5_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
+        if self._grind_entry_tag == "g28":
+          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_5_entry"
         if has_order_tags:
           return buy_amount, order_tag
@@ -51974,6 +52020,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_roc_9_1d > -15.0) or (last_stochrsi_k_4h < 80.0))
     ):
       self._grind_entry_tag = "g27"
+      return True
+
+    # g28 — sharp short dip, no grind open
+    if (num_open_grinds_and_buybacks == 0) and (last_close < (last_close_max_48 * 0.965)):
+      self._grind_entry_tag = "g28"
       return True
 
     self._grind_entry_tag = ""
