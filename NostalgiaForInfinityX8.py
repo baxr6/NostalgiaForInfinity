@@ -738,6 +738,8 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_grind_entry_before_derisk_distance = 0.02  # unleveraged price move from the grind average
   system_v4_grind_derisk_mode = "oldest"  # "all", "oldest", "keep_latest"
   system_v4_grind_exit_mode = "all"  # "all", "latest"
+  system_v4_grind_g28_enable = False  # Extra grind entry on a 3.5% dip from the 4h high, with no grind open.
+  system_v4_grind_g28_max_per_trade = 2
 
   # Bad-trade exits. Enable for new v4 trades without changing older open trades.
   system_v4_bad_trade_exit_enable = True
@@ -757,13 +759,13 @@ class NostalgiaForInfinityX8(IStrategy):
   # first de-risk sell (de-risk level or grind de-risk) is closed. De-risked longs that recover do so
   # fast (median 7 days, 63 % within 14); past 14 days half of them never recover and they carry
   # almost all of the loss.
-  bad_trade_controller_derisk_deadline_enable = True
+  bad_trade_controller_derisk_deadline_enable = False
   bad_trade_controller_derisk_deadline_short_enable = False
   bad_trade_controller_derisk_deadline_days = 14.0
   # Optional full exit on a whole-trade loss measured against the first entry stake.
-  stake_abandon_enable = True
+  stake_abandon_enable = False
   stake_abandon_loss_ratio_spot = 0.35
-  stake_abandon_loss_ratio_futures = 1.5
+  stake_abandon_loss_ratio_futures = 1.0
   # De-risk hold. A position that reaches a de-risk level while its own daily trend is still intact
   # is usually an overshoot that comes back; one that reaches it during a real daily breakdown is
   # not. Measured on the seven-year gms0 baseline with the ladder's real fires: the one fire the
@@ -932,9 +934,9 @@ class NostalgiaForInfinityX8(IStrategy):
   grind_mode_first_entry_stop_threshold_spot = -0.20
   grind_mode_first_entry_stop_threshold_futures = -0.20
   # Whole-trade stop for grind mode on system v4 trades, as a loss ratio of the first entry stake.
-  grind_mode_stop_enable = True
+  grind_mode_stop_enable = False
   grind_mode_stop_loss_ratio_spot = 0.80
-  grind_mode_stop_loss_ratio_futures = 4.50
+  grind_mode_stop_loss_ratio_futures = 2.40
   grind_mode_max_slots = 1
   grind_mode_coins = [
     "AAVE",
@@ -1251,6 +1253,8 @@ class NostalgiaForInfinityX8(IStrategy):
       "bad_trade_controller_derisk_deadline_enable",
       "bad_trade_controller_derisk_deadline_short_enable",
       "bad_trade_controller_derisk_deadline_days",
+      "system_v4_grind_g28_enable",
+      "system_v4_grind_g28_max_per_trade",
       "bad_trade_controller_derisk_hold_enable",
       "bad_trade_controller_derisk_hold_short_enable",
       "bad_trade_controller_derisk_hold_roc_9_1d",
@@ -50106,11 +50110,11 @@ class NostalgiaForInfinityX8(IStrategy):
           self.system_v4_derisk_level_1_futures[0] if is_futures_mode else self.system_v4_derisk_level_1_spot[0]
         ) / trade_leverage and self._bad_trade_controller_capitulation(last_candle, False):
           is_long_grind_entry = False
-        # g28 at most 2 per trade
+        # g28 at most system_v4_grind_g28_max_per_trade per trade
         if (
           is_long_grind_entry
           and (self._grind_entry_tag == "g28")
-          and ((trade.get_custom_data(key="grind_g28_count") or 0) >= 2)
+          and ((trade.get_custom_data(key="grind_g28_count") or 0) >= self.system_v4_grind_g28_max_per_trade)
         ):
           is_long_grind_entry = False
       return is_long_grind_entry
@@ -52023,7 +52027,11 @@ class NostalgiaForInfinityX8(IStrategy):
       return True
 
     # g28 — sharp short dip, no grind open
-    if (num_open_grinds_and_buybacks == 0) and (last_close < (last_close_max_48 * 0.965)):
+    if (
+      self.system_v4_grind_g28_enable
+      and (num_open_grinds_and_buybacks == 0)
+      and (last_close < (last_close_max_48 * 0.965))
+    ):
       self._grind_entry_tag = "g28"
       return True
 
