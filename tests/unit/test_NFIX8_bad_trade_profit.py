@@ -523,6 +523,39 @@ def test_grind_mode_stop_uses_whole_trade_loss_and_first_entry_stake(
   assert reason == ("exit_long_grind_stoploss ( 120)" if stops else None)
 
 
+@pytest.mark.parametrize("scenario", ["default_off", "flat", "low_profit", "grind_open", "not_v4"])
+def test_grind_mode_flat_exit_needs_profit_and_a_sold_position(
+  profit_case: tuple[NostalgiaForInfinityX8, Trade], tmp_path, scenario: str
+) -> None:
+  fixture_strategy, trade = profit_case
+  if trade.is_short:
+    pytest.skip("The flat exit is in long_exit_grind; short grind mode has no exit route.")
+  parameters = {"system_v4_bad_trade_exit_enable": False}
+  if scenario != "default_off":
+    parameters["grind_mode_flat_exit_enable"] = True
+  strategy = NostalgiaForInfinityX8(
+    fixture_strategy.config
+    | {
+      "user_data_dir": tmp_path,
+      "trading_mode": trade.trading_mode.value,
+      "nfi_parameters": parameters,
+    }
+  )
+  strategy.dp = fixture_strategy.dp
+  strategy.long_exit_quick = fixture_strategy.long_exit_quick
+  trade.enter_tag = "120"
+  if scenario == "not_v4":
+    trade.set_custom_data("system_version", "system_v3_2")
+  # 10% profit on a 1000 first entry with 55 left, or 4% profit, or 10% profit with 220 left.
+  rate = 104.0 if scenario == "low_profit" else 110.0
+  fill(trade, True, 10.0, 100.0)
+  fill(trade, False, 8.0 if scenario == "grind_open" else 9.5, rate)
+
+  reason = custom_exit((strategy, trade), rate)
+
+  assert reason == ("exit_long_grind_flat ( 120)" if scenario == "flat" else None)
+
+
 @pytest.mark.parametrize("ema_age_col", ["EMA_50_AGE_1d", "EMA_200_AGE_1d"])
 @pytest.mark.parametrize("ema_age", [1, 29, 30, None])
 def test_structure_break_waits_for_ema_min_age(profit_case, ema_age_col, ema_age):

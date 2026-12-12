@@ -948,6 +948,11 @@ class NostalgiaForInfinityX8(IStrategy):
   grind_mode_stop_enable = False
   grind_mode_stop_loss_ratio_spot = 0.80
   grind_mode_stop_loss_ratio_futures = 2.40
+  # Close grind mode on system v4 trades once nearly all of the position is sold and the trade is in profit,
+  # instead of waiting for the next grind. The profit and the remaining position are ratios of the first entry.
+  grind_mode_flat_exit_enable = False
+  grind_mode_flat_exit_profit_ratio = 0.05
+  grind_mode_flat_exit_position_ratio = 0.10
   grind_mode_max_slots = 1
   grind_mode_coins = [
     "AAVE",
@@ -1257,6 +1262,9 @@ class NostalgiaForInfinityX8(IStrategy):
       "grind_mode_stop_enable",
       "grind_mode_stop_loss_ratio_spot",
       "grind_mode_stop_loss_ratio_futures",
+      "grind_mode_flat_exit_enable",
+      "grind_mode_flat_exit_profit_ratio",
+      "grind_mode_flat_exit_position_ratio",
       "grind_first_mode_stop_enable",
       "grind_first_mode_stop_loss_ratio_spot",
       "grind_first_mode_stop_loss_ratio_futures",
@@ -42340,6 +42348,16 @@ class NostalgiaForInfinityX8(IStrategy):
 
     if profit_init_ratio > 0.25:
       return True, f"exit_{self.long_grind_mode_name}_g"
+
+    # The first entry is sold and no grind is open
+    if (
+      self.grind_mode_flat_exit_enable
+      and profit_init_ratio > self.grind_mode_flat_exit_profit_ratio
+      and trade.get_custom_data(key="system_version") == self.system_v4_name
+      and (trade.amount * current_rate)
+      < (filled_entries[0].safe_filled * filled_entries[0].safe_price * self.grind_mode_flat_exit_position_ratio)
+    ):
+      return True, f"exit_{self.long_grind_mode_name}_flat"
 
     # Here ends exit signal conditions for long_exit_grind
     return False, None
