@@ -1674,8 +1674,10 @@ class NostalgiaForInfinityX8(IStrategy):
               return True, f"exit_profit_{mode_name}_t_12_1"
         else:
           if 0.001 <= profit_init_ratio < 0.01:
-            if profit_init_ratio < (previous_profit - 0.020):
+            if profit_init_ratio < (previous_profit - 0.025):
               return True, f"exit_profit_{mode_name}_t_0_1"
+            if (profit_init_ratio < (previous_profit - 0.020)) and (last_candle["RSI_3_4h"] < 30.0):
+              return True, f"exit_profit_{mode_name}_t_0_2"
           elif 0.01 <= profit_init_ratio < 0.02:
             if profit_init_ratio < (previous_profit - 0.03125):
               return True, f"exit_profit_{mode_name}_t_1_1"
