@@ -19,9 +19,10 @@ from NostalgiaForInfinityX8 import NostalgiaForInfinityX8
 NOW = datetime(2026, 10, 24, 12, tzinfo=timezone.utc)
 
 
-def fill(trade, entry, amount, price):
+def fill(trade, entry, amount, price, tag="fixture", filled_at=None):
   side = trade.entry_side if entry else trade.exit_side
-  filled_at = trade.open_date_utc + timedelta(minutes=5 * len(trade.orders))
+  if filled_at is None:
+    filled_at = trade.open_date_utc + timedelta(minutes=5 * len(trade.orders))
   trade.orders.append(
     Order(
       order_id=f"{trade.id}-{len(trade.orders) + 1}",
@@ -30,7 +31,7 @@ def fill(trade, entry, amount, price):
       ft_is_open=False,
       ft_amount=amount,
       ft_price=price,
-      ft_order_tag="fixture",
+      ft_order_tag=tag,
       status="closed",
       side=side,
       order_type="limit",
@@ -473,6 +474,33 @@ def test_grind_mode_stop_uses_whole_trade_loss_and_first_entry_stake(
 
   stops = scenario == "at_limit"
   assert reason == ("exit_long_grind_stoploss ( 120)" if stops else None)
+
+
+@pytest.mark.parametrize(
+  "scenario", ["off", "before_deadline", "at_deadline", "grind_derisk", "above_entry", "no_derisk", "short_on"]
+)
+def test_derisk_deadline_closes_trade_still_below_entry(profit_case, scenario):
+  strategy, trade = profit_case
+  strategy.bad_trade_controller_stale_exit_enable = False
+  strategy.bad_trade_controller_derisk_deadline_enable = scenario != "off"
+  strategy.bad_trade_controller_derisk_deadline_short_enable = scenario == "short_on"
+  fill(trade, True, 10.0, 100.0)
+  derisk_age = timedelta(days=13.9 if scenario == "before_deadline" else 14.0)
+  tag = {"grind_derisk": "grind_1_derisk", "no_derisk": "exit_long_quick"}.get(scenario, "derisk_level_1")
+  fill(trade, False, 2.0, 110.0 if trade.is_short else 90.0, tag=tag, filled_at=NOW - derisk_age)
+  # Below the average entry for a long (above for a short) unless the price is back over it.
+  rate = 101.0 if scenario == "above_entry" else 95.0
+  if trade.is_short:
+    rate = 200.0 - rate
+
+  reason = custom_exit(profit_case, rate)
+
+  # The short switch is separate from the long one.
+  if trade.is_short:
+    closes = scenario == "short_on"
+  else:
+    closes = scenario in ("at_deadline", "grind_derisk", "short_on")
+  assert reason == (f"exit_bad_trade_derisked_14d ( {trade.enter_tag})" if closes else None)
 
 
 @pytest.mark.parametrize("ema_age_col", ["EMA_50_AGE_1d", "EMA_200_AGE_1d"])
