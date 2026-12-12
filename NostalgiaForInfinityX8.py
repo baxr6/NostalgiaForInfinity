@@ -1677,40 +1677,40 @@ class NostalgiaForInfinityX8(IStrategy):
             if profit_init_ratio < (previous_profit - 0.020):
               return True, f"exit_profit_{mode_name}_t_0_1"
           elif 0.01 <= profit_init_ratio < 0.02:
-            if profit_init_ratio < (previous_profit - 0.025):
+            if profit_init_ratio < (previous_profit - 0.03125):
               return True, f"exit_profit_{mode_name}_t_1_1"
           elif 0.02 <= profit_init_ratio < 0.03:
-            if profit_init_ratio < (previous_profit - 0.025):
+            if profit_init_ratio < (previous_profit - 0.03125):
               return True, f"exit_profit_{mode_name}_t_2_1"
           elif 0.03 <= profit_init_ratio < 0.04:
-            if profit_init_ratio < (previous_profit - 0.030):
+            if profit_init_ratio < (previous_profit - 0.0375):
               return True, f"exit_profit_{mode_name}_t_3_1"
           elif 0.04 <= profit_init_ratio < 0.05:
-            if profit_init_ratio < (previous_profit - 0.035):
+            if profit_init_ratio < (previous_profit - 0.04375):
               return True, f"exit_profit_{mode_name}_t_4_1"
           elif 0.05 <= profit_init_ratio < 0.06:
-            if profit_init_ratio < (previous_profit - 0.040):
+            if profit_init_ratio < (previous_profit - 0.05):
               return True, f"exit_profit_{mode_name}_t_5_1"
           elif 0.06 <= profit_init_ratio < 0.07:
-            if profit_init_ratio < (previous_profit - 0.045):
+            if profit_init_ratio < (previous_profit - 0.05625):
               return True, f"exit_profit_{mode_name}_t_6_1"
           elif 0.07 <= profit_init_ratio < 0.08:
-            if profit_init_ratio < (previous_profit - 0.050):
+            if profit_init_ratio < (previous_profit - 0.0625):
               return True, f"exit_profit_{mode_name}_t_7_1"
           elif 0.08 <= profit_init_ratio < 0.09:
-            if profit_init_ratio < (previous_profit - 0.055):
+            if profit_init_ratio < (previous_profit - 0.06875):
               return True, f"exit_profit_{mode_name}_t_8_1"
           elif 0.09 <= profit_init_ratio < 0.10:
-            if profit_init_ratio < (previous_profit - 0.060):
+            if profit_init_ratio < (previous_profit - 0.075):
               return True, f"exit_profit_{mode_name}_t_9_1"
           elif 0.10 <= profit_init_ratio < 0.11:
-            if profit_init_ratio < (previous_profit - 0.065):
+            if profit_init_ratio < (previous_profit - 0.08125):
               return True, f"exit_profit_{mode_name}_t_10_1"
           elif 0.11 <= profit_init_ratio < 0.12:
-            if profit_init_ratio < (previous_profit - 0.070):
+            if profit_init_ratio < (previous_profit - 0.0875):
               return True, f"exit_profit_{mode_name}_t_11_1"
           elif 0.12 <= profit_init_ratio:
-            if profit_init_ratio < (previous_profit - 0.075):
+            if profit_init_ratio < (previous_profit - 0.09375):
               return True, f"exit_profit_{mode_name}_t_12_1"
     else:
       return False, None
@@ -44071,6 +44071,7 @@ class NostalgiaForInfinityX8(IStrategy):
     last_rsi_3 = last_candle["RSI_3"]
     last_rsi_3_1h = last_candle["RSI_3_1h"]
     last_rsi_3_4h = last_candle["RSI_3_4h"]
+    last_rsi_14_4h = last_candle["RSI_14_4h"]
 
     if 0.01 > current_profit >= 0.001:
       if (
@@ -44163,7 +44164,7 @@ class NostalgiaForInfinityX8(IStrategy):
       ):
         return True, f"exit_{mode_name}_d_5_2"
     elif 0.07 > current_profit >= 0.06:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_6_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44173,8 +44174,10 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_6_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_6_3"
     elif 0.08 > current_profit >= 0.07:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_7_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44184,8 +44187,10 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_7_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_7_3"
     elif 0.09 > current_profit >= 0.08:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_8_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44195,8 +44200,10 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_8_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_8_3"
     elif 0.1 > current_profit >= 0.09:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_9_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44206,8 +44213,10 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_9_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_9_3"
     elif 0.12 > current_profit >= 0.1:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_10_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44217,8 +44226,10 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_10_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_10_3"
     elif 0.2 > current_profit >= 0.12:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_11_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44228,8 +44239,10 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_11_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_11_3"
     elif current_profit >= 0.2:
-      if last_sma_200_dec or ((last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0)):
+      if last_sma_200_dec and (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0):
         return True, f"exit_{mode_name}_d_12_1"
       if (
         (last_rsi_3 > 95.0)
@@ -44239,6 +44252,8 @@ class NostalgiaForInfinityX8(IStrategy):
         and last_sma_200_dec_1h
       ):
         return True, f"exit_{mode_name}_d_12_2"
+      if (last_stochrsi_k > 95.0) and (last_aroonu_14 > 90.0) and (last_rsi_14_4h < 60.0):
+        return True, f"exit_{mode_name}_d_12_3"
 
     #  Here ends exit signal conditions for long_exit_dec
 
