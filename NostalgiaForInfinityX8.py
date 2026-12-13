@@ -1259,6 +1259,7 @@ class NostalgiaForInfinityX8(IStrategy):
       "grind_mode_stop_enable",
       "grind_mode_stop_loss_ratio_spot",
       "grind_mode_stop_loss_ratio_futures",
+      "long_grind_first_mode_tags",
       "grind_first_mode_stop_enable",
       "grind_first_mode_stop_loss_ratio_spot",
       "grind_first_mode_stop_loss_ratio_futures",
