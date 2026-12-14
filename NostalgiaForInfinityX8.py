@@ -751,7 +751,7 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_grind_entry_before_derisk_distance = 0.02  # unleveraged price move from the grind average
   system_v4_grind_derisk_mode = "oldest"  # "all", "oldest", "keep_latest"
   system_v4_grind_exit_mode = "all"  # "all", "latest"
-  system_v4_grind_g28_enable = False  # Extra grind entry 10% below the 2 day high, with no grind open.
+  system_v4_grind_g28_enable = False  # Extra grind entry 10% under the 2 day high, 4h ADX above 23, no grind open.
   system_v4_grind_g28_max_per_trade = 2
   system_v4_grind_g28_stake_multiplier = 1.5
 
@@ -51490,11 +51490,12 @@ class NostalgiaForInfinityX8(IStrategy):
       self._grind_entry_tag = "g27"
       return True
 
-    # g28 — deep dip from the 2 day high, no grind open
+    # g28 — deep dip from the 2 day high in a 4h trend, no grind open
     if (
       self.system_v4_grind_g28_enable
       and (num_open_grinds_and_buybacks == 0)
       and (last_close < (last_candle["high_max_12_4h"] * 0.90))
+      and (last_candle["ADX_14_4h"] > 23.0)
     ):
       self._grind_entry_tag = "g28"
       return True
