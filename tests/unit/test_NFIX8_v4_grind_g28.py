@@ -19,6 +19,12 @@ def test_g28_deep_dip_grind_entry(scenario):
       "close": 91.0 if scenario == "shallow_dip" else 89.0,
       "high_max_12_4h": 100.0,
       "ADX_14_4h": 20.0 if scenario == "weak_trend" else 30.0,
+      "RSI_14_15m": 30.0,
+      "RSI_3_1h": 30.0,
+      "RSI_3_4h": 30.0,
+      "ROC_9_1h": -5.0,
+      "ROC_9_4h": -5.0,
+      "STOCHRSIk_14_14_3_3_4h": 30.0,
     },
   )
   num_open_grinds_and_buybacks = 1 if scenario == "grind_open" else 0

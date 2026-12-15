@@ -51496,6 +51496,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and (num_open_grinds_and_buybacks == 0)
       and (last_close < (last_candle["high_max_12_4h"] * 0.90))
       and (last_candle["ADX_14_4h"] > 23.0)
+      and ((last_candle["RSI_14_15m"] < 45.0) or (last_rsi_14_1h > 25.0))
+      and ((last_rsi_3_1h > 20.0) or (last_roc_9_1h < 0.0))
+      and ((last_roc_9_1h < 10.0) or (last_stochrsi_k_1d < 80.0))
+      and ((last_rsi_3_4h > 20.0) or (last_roc_9_4h < 10.0))
+      and ((last_aroonu_14_4h < 90.0) or (last_stochrsi_k_4h > 20.0))
     ):
       self._grind_entry_tag = "g28"
       return True
