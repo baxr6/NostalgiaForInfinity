@@ -112,3 +112,50 @@ def test_g28_order_is_sold_as_its_grind(g28_case):
   result = adjust(g28_case, 1000.0)
 
   assert result == (pytest.approx(-100.0 / trade.leverage), f"grind_1_derisk {trade.orders[-1].id}")
+
+
+@pytest.mark.parametrize(
+  ("tag", "price", "limit", "fires"),
+  [
+    ("grind_1_entry", 100.0, -90.0, True),  # plain grind, the whole -98 counts
+    ("grind_1_entry g28", 100.0, -90.0, False),  # the -14 of g28 is left out, -84 is over the level
+    ("grind_1_entry g28", 100.0, -80.0, True),  # -84 of the rest of the trade is enough
+    ("grind_1_entry g28", 85.0, -83.5, False),  # a g28 profit still counts, -83
+  ],
+)
+@pytest.mark.parametrize("derisk_level", [1, 2, 3, 4])
+def test_derisk_levels_leave_out_an_open_g28_loss(g28_case, derisk_level, tag, price, limit, fires):
+  strategy, trade, _ = g28_case
+  strategy.long_grind_entry_v4 = MagicMock(return_value=False)
+  strategy.derisk_enable = True
+  setattr(strategy, f"system_v4_derisk_level_{derisk_level}_enable", True)
+  # The first entry is 1000, the limit is the loss in stake where the level starts.
+  for market in ("spot", "futures"):
+    setattr(strategy, f"system_v4_derisk_level_{derisk_level}_{market}", [0.0, limit * trade.leverage / 1000.0])
+  order = trade.orders[-1]
+  order.ft_order_tag = tag
+  order.price = order.average = price
+  trade.recalc_trade_from_orders()
+
+  result = adjust(g28_case, 1000.0)
+
+  assert (result is not None) is fires
+  if fires:
+    assert result[1] == f"derisk_level_{derisk_level}"
+
+
+def test_derisk_level_3_near_liquidation_ignores_the_g28_rule(g28_case):
+  strategy, trade, _ = g28_case
+  if trade.leverage == 1.0:
+    pytest.skip("liquidation is futures only")
+  strategy.long_grind_entry_v4 = MagicMock(return_value=False)
+  strategy.derisk_enable = True
+  strategy.system_v4_derisk_level_3_enable = True
+  strategy.system_v4_derisk_level_3_futures = [0.0, -0.09 * trade.leverage]
+  trade.orders[-1].ft_order_tag = "grind_1_entry g28"
+  assert adjust(g28_case, 1000.0) is None
+
+  strategy.system_v4_derisk_level_3_liquidation_enable = True
+  trade.liquidation_price = 85.0
+
+  assert adjust(g28_case, 1000.0)[1] == "derisk_level_3"
