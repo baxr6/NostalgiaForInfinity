@@ -49238,7 +49238,7 @@ class NostalgiaForInfinityX8(IStrategy):
     derisk_profit_stake = profit_stake
     if num_g28_entries > 0:
       g28_profit_stake = sum(
-        order.safe_filled * (exit_rate * (1 - trade_fee_close) - order.safe_price)
+        order.safe_filled * (exit_rate * (1 - fee_close_rate) - order.safe_price * (1 + fee_open_rate))
         for order in (*grind_1_orders, *grind_2_orders, *grind_3_orders, *grind_4_orders, *grind_5_orders)
         if (order.ft_order_tag or "").endswith(" g28")
       )

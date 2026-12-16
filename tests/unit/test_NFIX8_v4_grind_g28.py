@@ -144,6 +144,36 @@ def test_derisk_levels_leave_out_an_open_g28_loss(g28_case, derisk_level, tag, p
     assert result[1] == f"derisk_level_{derisk_level}"
 
 
+@pytest.mark.parametrize(
+  ("custom_close_fee", "limit"),
+  [
+    (None, -116.66667),  # the first entry alone is at -116.54
+    (0.001, -117.1),  # and at -116.98 with the custom close fee
+  ],
+)
+def test_derisk_levels_leave_out_the_g28_fees(g28_case, custom_close_fee, limit):
+  strategy, trade, _ = g28_case
+  strategy.long_grind_entry_v4 = MagicMock(return_value=False)
+  strategy.custom_fee_close_rate = custom_close_fee
+  strategy.derisk_enable = True
+  strategy.system_v4_derisk_level_1_enable = True
+  for market in ("spot", "futures"):
+    setattr(strategy, f"system_v4_derisk_level_1_{market}", [0.0, limit * trade.leverage / 1000.0])
+  trade.fee_open = trade.fee_close = 0.0005
+  trade.orders[1].filled = 0.0
+  order = trade.orders[-1]
+  order.amount = order.filled = 3.33
+  order.price = order.average = 90.0
+  trade.recalc_trade_from_orders()
+  case = (strategy, trade, 88.44)
+
+  order.ft_order_tag = "grind_1_entry g28"
+  assert adjust(case, 1000.0) is None
+
+  order.ft_order_tag = "grind_1_entry"
+  assert adjust(case, 1000.0)[1] == "derisk_level_1"
+
+
 def test_derisk_level_3_near_liquidation_ignores_the_g28_rule(g28_case):
   strategy, trade, _ = g28_case
   if trade.leverage == 1.0:
