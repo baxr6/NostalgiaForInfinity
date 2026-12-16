@@ -948,11 +948,11 @@ class NostalgiaForInfinityX8(IStrategy):
   grind_mode_stop_enable = False
   grind_mode_stop_loss_ratio_spot = 0.80
   grind_mode_stop_loss_ratio_futures = 2.40
-  # Close grind mode on system v4 trades once nearly all of the position is sold and the trade is in profit,
+  # Close grind mode on system v4 trades once most of the position is sold and the trade is in profit,
   # instead of waiting for the next grind. The profit and the remaining position are ratios of the first entry.
   grind_mode_flat_exit_enable = False
   grind_mode_flat_exit_profit_ratio = 0.05
-  grind_mode_flat_exit_position_ratio = 0.10
+  grind_mode_flat_exit_position_ratio = 0.25
   grind_mode_max_slots = 1
   grind_mode_coins = [
     "AAVE",

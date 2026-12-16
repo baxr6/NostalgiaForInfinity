@@ -523,9 +523,31 @@ def test_grind_mode_stop_uses_whole_trade_loss_and_first_entry_stake(
   assert reason == ("exit_long_grind_stoploss ( 120)" if stops else None)
 
 
-@pytest.mark.parametrize("scenario", ["default_off", "flat", "low_profit", "grind_open", "not_v4"])
+@pytest.mark.parametrize(
+  ("scenario", "first", "left", "rate", "close_fee", "exits"),
+  [
+    ("default_off", 1000.0, 0.05, 110.0, None, False),
+    ("flat", 1000.0, 0.05, 110.0, None, True),
+    ("low_profit", 1000.0, 0.05, 104.0, None, False),
+    ("not_v4", 1000.0, 0.05, 110.0, None, False),
+    # What the first entry sale leaves at a 5 USDT minimum order, 16% of a small first entry.
+    ("small_first_entry", 50.0, 0.163, 110.0, None, True),
+    ("below_position_limit", 1000.0, 0.249, 110.0, None, True),
+    ("above_position_limit", 1000.0, 0.251, 110.0, None, False),
+    # 5.2% before fees, 5.1% with 0.05% fees and 4.9% with the custom close fee.
+    ("fees", 1000.0, 0.05, 105.2, None, True),
+    ("custom_close_fee", 1000.0, 0.05, 105.2, 0.002, False),
+  ],
+)
 def test_grind_mode_flat_exit_needs_profit_and_a_sold_position(
-  profit_case: tuple[NostalgiaForInfinityX8, Trade], tmp_path, scenario: str
+  profit_case: tuple[NostalgiaForInfinityX8, Trade],
+  tmp_path,
+  scenario: str,
+  first: float,
+  left: float,
+  rate: float,
+  close_fee: float | None,
+  exits: bool,
 ) -> None:
   fixture_strategy, trade = profit_case
   if trade.is_short:
@@ -543,17 +565,19 @@ def test_grind_mode_flat_exit_needs_profit_and_a_sold_position(
   )
   strategy.dp = fixture_strategy.dp
   strategy.long_exit_quick = fixture_strategy.long_exit_quick
+  strategy.custom_fee_close_rate = close_fee
   trade.enter_tag = "120"
+  if scenario in ("fees", "custom_close_fee"):
+    trade.fee_open = trade.fee_close = 0.0005
   if scenario == "not_v4":
     trade.set_custom_data("system_version", "system_v3_2")
-  # 10% profit on a 1000 first entry with 55 left, or 4% profit, or 10% profit with 220 left.
-  rate = 104.0 if scenario == "low_profit" else 110.0
-  fill(trade, True, 10.0, 100.0)
-  fill(trade, False, 8.0 if scenario == "grind_open" else 9.5, rate)
+  # `left` is the value still held, as a part of the first entry.
+  fill(trade, True, first / 100.0, 100.0)
+  fill(trade, False, first / 100.0 - first * left / rate, rate)
 
   reason = custom_exit((strategy, trade), rate)
 
-  assert reason == ("exit_long_grind_flat ( 120)" if scenario == "flat" else None)
+  assert reason == ("exit_long_grind_flat ( 120)" if exits else None)
 
 
 @pytest.mark.parametrize("ema_age_col", ["EMA_50_AGE_1d", "EMA_200_AGE_1d"])
