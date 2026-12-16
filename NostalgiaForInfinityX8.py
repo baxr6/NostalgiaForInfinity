@@ -49087,6 +49087,15 @@ class NostalgiaForInfinityX8(IStrategy):
       + buyback_1_current_grind_stake_profit
       + rebuy_current_grind_stake_profit
     )
+    # an open g28 loss is left out of the de-risk levels, the levels follow the rest of the trade
+    derisk_profit_stake = profit_stake
+    if num_g28_entries > 0:
+      g28_profit_stake = sum(
+        order.safe_filled * (exit_rate * (1 - trade_fee_close) - order.safe_price)
+        for order in (*grind_1_orders, *grind_2_orders, *grind_3_orders, *grind_4_orders, *grind_5_orders)
+        if (order.ft_order_tag or "").endswith(" g28")
+      )
+      derisk_profit_stake -= min(g28_profit_stake, 0.0)
     num_open_grinds_and_buybacks = (
       grind_1_sub_grind_count
       + grind_2_sub_grind_count
@@ -49324,7 +49333,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and not (is_derisk_1_found)
       and not is_rebuy_mode
       and not force_derisk_3
-      and profit_stake < slice_amount * derisk_1_threshold / trade_leverage
+      and derisk_profit_stake < slice_amount * derisk_1_threshold / trade_leverage
       and not derisk_hold()
     ):
       sell_amount = filled_entries[0].safe_filled * derisk_1_stake * exit_rate / trade_leverage
@@ -49359,7 +49368,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and not is_derisk_2_found
       and not is_rebuy_mode
       and not force_derisk_3
-      and profit_stake < slice_amount * derisk_2_threshold / trade_leverage
+      and derisk_profit_stake < slice_amount * derisk_2_threshold / trade_leverage
       and not derisk_hold()
     ):
       sell_amount = filled_entries[0].safe_filled * derisk_2_stake * exit_rate / trade_leverage
@@ -49393,7 +49402,10 @@ class NostalgiaForInfinityX8(IStrategy):
       and derisk_3_enable
       and not is_derisk_3_found
       and not is_rebuy_mode
-      and (force_derisk_3 or (profit_stake < slice_amount * derisk_3_threshold / trade_leverage and not derisk_hold()))
+      and (
+        force_derisk_3
+        or (derisk_profit_stake < slice_amount * derisk_3_threshold / trade_leverage and not derisk_hold())
+      )
     ):
       sell_amount = filled_entries[0].safe_filled * derisk_3_stake * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
@@ -49427,7 +49439,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and derisk_4_enable
       and not is_derisk_4_found
       and not is_rebuy_mode
-      and profit_stake < (slice_amount * derisk_4_threshold / trade_leverage)
+      and derisk_profit_stake < (slice_amount * derisk_4_threshold / trade_leverage)
     ):
       sell_amount = filled_entries[0].safe_filled * derisk_4_stake * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
