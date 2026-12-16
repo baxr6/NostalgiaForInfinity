@@ -51213,6 +51213,8 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_roc_9_1h < 10.0) or (last_stochrsi_k_1d < 80.0))
       and ((last_rsi_3_4h > 20.0) or (last_roc_9_4h < 10.0))
       and ((last_aroonu_14_4h < 90.0) or (last_stochrsi_k_4h > 20.0))
+      and ((last_stochrsi_k_4h < 50.0) or (last_stochrsi_k_1d < 90.0))
+      and ((last_rsi_3_15m > 20.0) or (last_rsi_3_4h > 20.0) or (last_stochrsi_k_1h < 50.0))
     ):
       self._grind_entry_tag = "g28"
       return True
