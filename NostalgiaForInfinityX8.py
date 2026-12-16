@@ -48817,6 +48817,7 @@ class NostalgiaForInfinityX8(IStrategy):
     rebuy_distance_ratio = 0.0
     rebuy_exit_order = None
     rebuy_exit_distance_ratio = 0.0
+    num_g28_entries = 0
     # ID-tagged exits retire named entries; unattributed/global exits still close older cohorts.
     for order in reversed(filled_orders):
       if order.ft_order_side == "buy":
@@ -48825,7 +48826,9 @@ class NostalgiaForInfinityX8(IStrategy):
             continue
           order_tag = "grind_1_entry"
         else:
-          order_tag = order.ft_order_tag if has_order_tags else ""
+          order_tag, _, entry_signal_tag = ((order.ft_order_tag if has_order_tags else "") or "").partition(" ")
+          if entry_signal_tag == "g28":
+            num_g28_entries += 1
         if (
           not grind_1_is_exit_boundary
           and order_tag == "grind_1_entry"
@@ -49158,11 +49161,12 @@ class NostalgiaForInfinityX8(IStrategy):
     )
     # is_long_extra_checks_entry = True
     is_long_grind_entry = None
+    long_grind_entry_tag = ""
     is_long_buyback_entry = None
     is_derisk_hold = None
 
     def long_grind_entry_signal():
-      nonlocal is_long_grind_entry
+      nonlocal is_long_grind_entry, long_grind_entry_tag
       if is_long_grind_entry is None:
         load_candles()
         is_long_grind_entry = self.long_grind_entry_v4(
@@ -49183,9 +49187,13 @@ class NostalgiaForInfinityX8(IStrategy):
         if (
           is_long_grind_entry
           and (self._grind_entry_tag == "g28")
-          and ((trade.get_custom_data(key="grind_g28_count") or 0) >= self.system_v4_grind_g28_max_per_trade)
+          and (num_g28_entries >= self.system_v4_grind_g28_max_per_trade)
         ):
           is_long_grind_entry = False
+        long_grind_entry_tag = self._grind_entry_tag
+      # a fallback check may have replaced the tag since the signal was cached
+      if is_long_grind_entry:
+        self._grind_entry_tag = long_grind_entry_tag
       return is_long_grind_entry
 
     def long_grind_4_fallback_entry():
@@ -49509,9 +49517,9 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_1_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
-        if self._grind_entry_tag == "g28":
-          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_1_entry"
+        if self._grind_entry_tag == "g28":
+          order_tag += " g28"
         if has_order_tags:
           return buy_amount, order_tag
         else:
@@ -49648,9 +49656,9 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_2_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
-        if self._grind_entry_tag == "g28":
-          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_2_entry"
+        if self._grind_entry_tag == "g28":
+          order_tag += " g28"
         if has_order_tags:
           return buy_amount, order_tag
         else:
@@ -49787,9 +49795,9 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_3_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
-        if self._grind_entry_tag == "g28":
-          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_3_entry"
+        if self._grind_entry_tag == "g28":
+          order_tag += " g28"
         if has_order_tags:
           return buy_amount, order_tag
         else:
@@ -49928,9 +49936,9 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_4_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
-        if self._grind_entry_tag == "g28":
-          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_4_entry"
+        if self._grind_entry_tag == "g28":
+          order_tag += " g28"
         if has_order_tags:
           return buy_amount, order_tag
         else:
@@ -50071,9 +50079,9 @@ class NostalgiaForInfinityX8(IStrategy):
         log.info(
           f"Grinding entry (grind_5_entry) [{current_time}] [{trade_pair}] | Rate: {current_rate} | Stake amount: {buy_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Tag: {self._grind_entry_tag}"
         )
-        if self._grind_entry_tag == "g28":
-          trade.set_custom_data(key="grind_g28_count", value=(trade.get_custom_data(key="grind_g28_count") or 0) + 1)
         order_tag = "grind_5_entry"
+        if self._grind_entry_tag == "g28":
+          order_tag += " g28"
         if has_order_tags:
           return buy_amount, order_tag
         else:
@@ -51198,7 +51206,7 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_g28_enable
       and (num_open_grinds_and_buybacks == 0)
-      and (last_close < (last_candle["high_max_12_4h"] * 0.90))
+      and (last_close <= (last_candle["high_max_12_4h"] * 0.90))
       and (last_candle["ADX_14_4h"] > 23.0)
       and ((last_candle["RSI_14_15m"] < 45.0) or (last_rsi_14_1h > 25.0))
       and ((last_rsi_3_1h > 20.0) or (last_roc_9_1h < 0.0))
