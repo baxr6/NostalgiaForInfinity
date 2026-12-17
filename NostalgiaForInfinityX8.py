@@ -752,7 +752,7 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_grind_derisk_mode = "oldest"  # "all", "oldest", "keep_latest"
   system_v4_grind_exit_mode = "all"  # "all", "latest"
   system_v4_grind_g28_enable = False  # Extra grind entry 10% under the 2 day high, 4h ADX above 23, no grind open.
-  system_v4_grind_g28_max_per_trade = 2
+  system_v4_grind_g28_max_per_trade = 1
   system_v4_grind_g28_stake_multiplier = 1.5
 
   # Bad-trade exits. Enable for new v4 trades without changing older open trades.
