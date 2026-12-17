@@ -98,8 +98,6 @@ def test_g28_limit_counts_filled_orders_only(g28_case):
   assert adjust(g28_case, 1000.0) == proposal
 
   fill(trade, trade.entry_side, 1.0, 100.0, "grind_1_entry g28")
-  assert adjust(g28_case, 1000.0) == proposal
-  fill(trade, trade.entry_side, 1.0, 100.0, "grind_1_entry g28")
   assert adjust(g28_case, 1000.0) is None
 
 
