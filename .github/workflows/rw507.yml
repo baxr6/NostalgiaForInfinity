@@ -45,15 +45,15 @@ jobs:
         run: |
           docker pull -q ghcr.io/iterativv/ci-strategy-backtesting@sha256:d407a1563f586a50bbc52b6e512cedc65cfc8d9681e5bf5391186f9747d953a0 &
           # xc=bybit: Bybit release (data, markets_bybit_rw, leverage tiers); default Binance release, unchanged
-          REL=rw507-data-v1; MK="${{ matrix.mk || 'rw' }}"; X=""
+          REL=rw507-data-v1; MK="${{ matrix.mk || 'rw' }}"; X=""; BT=btc; [ "$MK" = spot ] && BT=btcspot
           if [ "${{ matrix.xc }}" = bybit ]; then REL=rw507-bybit-v1; MK=bybit_rw; X="-p tiers_bybit_rw.json.zst"; fi
           for i in 1 2 3 4 5; do  # release downloads hit transient HTTP 500s
             gh release download $REL -R "${{ github.repository }}" -D dl --clobber \
-              -p "${{ matrix.y }}_${{ matrix.s == 'all' && '*' || matrix.s }}.tar.zst" -p "markets_$MK.json.zst" -p btc.tar.zst $X && break
+              -p "${{ matrix.y }}_${{ matrix.s == 'all' && '*' || matrix.s }}.tar.zst" -p "markets_$MK.json.zst" -p "$BT.tar.zst" $X && break
             [ $i = 5 ] && exit 1; sleep $((i * 15))
           done
           mkdir -p data && for f in dl/${{ matrix.y }}_*.tar.zst; do zstd -dc "$f" | tar -x -C data; done  # s=all: every slice of the year
-          zstd -dc dl/btc.tar.zst | tar -x -C data  # BTC informatives (X8 reads BTC on every timeframe)
+          zstd -dc "dl/$BT.tar.zst" | tar -x -C data  # BTC informatives (X8 reads BTC on every timeframe)
           zstd -dq "dl/markets_$MK.json.zst" -o rw507/mk/markets_rw.json
           if [ -f dl/tiers_bybit_rw.json.zst ]; then zstd -dq dl/tiers_bybit_rw.json.zst -o rw507/mk/tiers_rw.json; fi
           rm -rf dl && wait && chmod -R a+rwX rw507 data
