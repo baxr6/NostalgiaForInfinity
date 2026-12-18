@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 
 import pandas as pd
 import pytest
+from freqtrade.enums import TradingMode
 
 from NostalgiaForInfinityX8 import NostalgiaForInfinityX8
 from tests.unit import test_NFIX8_v4_grind_funding as funding_tests
@@ -99,6 +100,20 @@ def test_g28_limit_counts_filled_orders_only(g28_case):
 
   fill(trade, trade.entry_side, 1.0, 100.0, "grind_1_entry g28")
   assert adjust(g28_case, 1000.0) is None
+
+
+@pytest.mark.parametrize("derisk_level", [1, 2, 3, 4])
+def test_g28_after_a_derisk_in_spot_only(g28_case, derisk_level):
+  strategy, trade, _ = g28_case
+  proposal = (pytest.approx(225.0 / trade.leverage), "grind_1_entry g28")
+
+  fill(trade, trade.exit_side, 0.1, 100.0, f"derisk_level_{derisk_level}")
+  result = adjust(g28_case, 1000.0)
+  # Spot skips g28 once a de-risk has sold part of the trade, futures keeps it.
+  if trade.trading_mode == TradingMode.SPOT:
+    assert result is None or not result[1].endswith(" g28")
+  else:
+    assert result == proposal
 
 
 def test_g28_order_is_sold_as_its_grind(g28_case):
