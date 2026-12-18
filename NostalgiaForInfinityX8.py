@@ -49339,11 +49339,17 @@ class NostalgiaForInfinityX8(IStrategy):
           self.system_v4_derisk_level_1_futures[0] if is_futures_mode else self.system_v4_derisk_level_1_spot[0]
         ) / trade_leverage and self._bad_trade_controller_capitulation(last_candle, False):
           is_long_grind_entry = False
-        # g28 at most system_v4_grind_g28_max_per_trade per trade
+        # g28 at most system_v4_grind_g28_max_per_trade per trade, none after a de-risk in spot
         if (
           is_long_grind_entry
           and (self._grind_entry_tag == "g28")
-          and (num_g28_entries >= self.system_v4_grind_g28_max_per_trade)
+          and (
+            (num_g28_entries >= self.system_v4_grind_g28_max_per_trade)
+            or (
+              (not is_futures_mode)
+              and (is_derisk_1_found or is_derisk_2_found or is_derisk_3_found or is_derisk_4_found)
+            )
+          )
         ):
           is_long_grind_entry = False
         long_grind_entry_tag = self._grind_entry_tag
