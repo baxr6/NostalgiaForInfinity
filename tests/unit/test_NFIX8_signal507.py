@@ -206,6 +206,8 @@ CHAINS = {
   "(rsi_3_15m_gt_45) | (aroonu_14_4h_lt_70) | (stochrsi_k_4h_gt_40) | (rsi_3_1d_gt_45)": "15m & 1d down move, 4h high & low",
   "(rsi_3_15m_lt_50) | (aroonu_14_15m_lt_25) | (aroonu_14_1h_lt_50) | (stochrsi_k_1d_gt_30)": "15m up move, 15m still not low enough, 1h still high, 1d low",
   "(stochrsi_k_lt_20) | (aroonu_14_1h_lt_25) | (stochrsi_k_1h_lt_50) | (stochrsi_k_1d_gt_40)": "5m & 1h still not low enough, 1h still high, 1d low",
+  "(aroonu_14_gt_10) | (rsi_3_4h_gt_20) | (aroonu_14_4h_lt_30) | (rsi_3_1d_gt_50) | (aroonu_14_1d_lt_80)": "5m downtrend, 4h low, 4h uptrend, 1d down move, 1d fresh high",
+  "(rsi_3_15m_lt_25) | (aroonu_14_1h_gt_5) | (aroonu_14_4h_lt_65) | (stochrsi_k_4h_gt_40) | (stochrsi_k_1d_lt_65)": "15m not oversold, 1h downtrend, 4h uptrend, 4h low, 1d high",
 }
 TF_RANK = {"5m": 0, "15m": 1, "1h": 2, "4h": 3, "1d": 4}
 FAMILY = ["rsi_3", "rsi_14", "cmf_20", "mfi_14", "aroonu_14", "aroond_14", "stochrsi_k", "willr_14", "roc_2", "roc_9"]
