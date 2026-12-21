@@ -1945,7 +1945,7 @@ class NostalgiaForInfinityX8(IStrategy):
     if not 0.0 < ft_amount < trade.stake_amount:
       return None
 
-    order_tag = f"{worst.ft_order_tag.removesuffix('_entry')}_derisk {worst.id}"
+    order_tag = f"{worst.ft_order_tag.partition(' ')[0].removesuffix('_entry')}_derisk {worst.id}"
     if target != order_tag:
       trade.set_custom_data(key="liquidation_grind_target", value=order_tag)
       if self._rearmed_grind_trades is not None:

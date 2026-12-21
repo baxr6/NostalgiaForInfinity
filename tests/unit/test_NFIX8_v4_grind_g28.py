@@ -202,3 +202,20 @@ def test_derisk_level_3_near_liquidation_ignores_the_g28_rule(g28_case):
   trade.liquidation_price = 85.0
 
   assert adjust(g28_case, 1000.0)[1] == "derisk_level_3"
+
+
+@pytest.mark.parametrize("tag", ["grind_1_entry", "grind_1_entry g28"])
+def test_liquidation_derisk_tag_of_a_g28_order(g28_case, tag):
+  strategy, _, _ = g28_case
+  strategy.is_backtest_mode = MagicMock(return_value=True)
+  trade = MagicMock(pair="ETH/USDT", is_short=False, leverage=3.0, amount=3.0, stake_amount=100.0)
+  trade.get_custom_data.return_value = None
+  orders = [
+    MagicMock(id=10 + i, ft_order_tag=t, safe_price=p, safe_filled=1.0, order_filled_utc=i)
+    for i, (t, p) in enumerate([("long_entry", 100.0), (tag, 90.0), ("grind_2_entry", 80.0)])
+  ]
+  orders[0].ft_order_tag, orders[1].safe_price = "grind_3_entry", 110.0
+
+  result = strategy._liquidation_grind_derisk(trade, None, 60.0, 1.0, -50.0, -0.5, [], (orders,))
+
+  assert result == (pytest.approx(-100.0 / 3.0), "grind_1_derisk 11")
