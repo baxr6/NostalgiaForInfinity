@@ -50629,6 +50629,7 @@ class NostalgiaForInfinityX8(IStrategy):
     last_close_min_12 = last_candle["close_min_12"]
     last_close_max_48 = last_candle["close_max_48"]
     last_high_max_24_1h = last_candle["high_max_24_1h"]
+    last_high_max_12_4h = last_candle["high_max_12_4h"]
     last_low_min_12_4h = last_candle["low_min_12_4h"]
     last_low_min_24_4h = last_candle["low_min_24_4h"]
     last_rsi_3 = last_candle["RSI_3"]
@@ -50637,6 +50638,7 @@ class NostalgiaForInfinityX8(IStrategy):
     last_rsi_3_4h = last_candle["RSI_3_4h"]
     last_rsi_3_1d = last_candle["RSI_3_1d"]
     last_rsi_14 = last_candle["RSI_14"]
+    last_rsi_14_15m = last_candle["RSI_14_15m"]
     last_rsi_14_1h = last_candle["RSI_14_1h"]
     last_rsi_14_4h = last_candle["RSI_14_4h"]
     last_rsi_20 = last_candle["RSI_20"]
@@ -50655,6 +50657,7 @@ class NostalgiaForInfinityX8(IStrategy):
     last_ema_100_4h = last_candle["EMA_100_4h"]
     last_ema_200_4h = last_candle["EMA_200_4h"]
     last_cmf_20_1h = last_candle["CMF_20_1h"]
+    last_adx_14_4h = last_candle["ADX_14_4h"]
     last_aroonu_14 = last_candle["AROONU_14"]
     last_aroonu_14_15m = last_candle["AROONU_14_15m"]
     last_aroonu_14_1h = last_candle["AROONU_14_1h"]
@@ -51520,9 +51523,9 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_g28_enable
       and (num_open_grinds_and_buybacks == 0)
-      and (last_close <= (last_candle["high_max_12_4h"] * 0.90))
-      and (last_candle["ADX_14_4h"] > 23.0)
-      and ((last_candle["RSI_14_15m"] < 45.0) or (last_rsi_14_1h > 25.0))
+      and (last_close <= (last_high_max_12_4h * 0.90))
+      and (last_adx_14_4h > 23.0)
+      and ((last_rsi_14_15m < 45.0) or (last_rsi_14_1h > 25.0))
       and ((last_rsi_3_1h > 20.0) or (last_roc_9_1h < 0.0))
       and ((last_roc_9_1h < 10.0) or (last_stochrsi_k_1d < 80.0))
       and ((last_rsi_3_4h > 20.0) or (last_roc_9_4h < 10.0))
