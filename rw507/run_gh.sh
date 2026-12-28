@@ -2,7 +2,7 @@
 # GitHub runner version of run.sh: ARM YEAR SLICE, data in /w/data, markets offline (FT_MARKETS_FILE), output in rw507/out.
 set -u; ARM=$1; Y=$2; S=$3; export RW=/w/rw507; O=$RW/out/$ARM/${Y}_$S
 # arms named bk* run the NFI book config (6 slots, unlimited stake, 10,000 wallet)
-CFG=rw.json; [[ $ARM == bk* ]] && CFG=book.json; [[ $ARM == fw* ]] && CFG=fwd.json ; [[ $ARM == fd* ]] && CFG=fwdef.json ; [[ $ARM == sg* ]] && CFG=sg.json ; [[ $ARM == tr* ]] && CFG=sg.json ; [[ $ARM == sk* || $ARM == sb* || $ARM == e8* || $ARM == eb* ]] && CFG=sg8.json
+CFG=rw.json; [[ $ARM == bk* ]] && CFG=book.json; [[ $ARM == b8* ]] && CFG=book8.json; [[ $ARM == fw* ]] && CFG=fwd.json ; [[ $ARM == fd* ]] && CFG=fwdef.json ; [[ $ARM == sg* ]] && CFG=sg.json ; [[ $ARM == tr* ]] && CFG=sg.json ; [[ $ARM == sk* || $ARM == sb* || $ARM == e8* || $ARM == eb* ]] && CFG=sg8.json
 # arms named xs*: Binance spot, 10 slots, unlimited stake, 1,000 wallet, 0.1% fee
 TM=futures; FEE=0.0005; [[ $ARM == xs* ]] && { CFG=spot.json; TM=spot; FEE=0.001; }
 # arms named fw* run the forward-test config (20 slots, unlimited stake, 10,000 wallet, all signals on); slice "all" = every pair of the year
@@ -30,6 +30,8 @@ fi
 [ -n "${TR_OVR:-}" ] && TR=$TR_OVR
 # arms named sb* (signal sets) and eb* (e8 arms): NFI blacklist of the exchange applied (chain 82, live parity; eb and bybit list chain 84)
 BLK="[]"; [[ $ARM == sb* || $ARM == eb* ]] && BLK=$(cat $RW/cfg/nfi_bl_$XC.json)
+# arms named b8*: book config with 8 slots, NFI blacklist of 28/12/2026
+[[ $ARM == b8* ]] && BLK=$(cat $RW/cfg/nfi_bl_binance_c191.json)
 echo "{\"pairlists\":[{\"method\":\"StaticPairList\"}],\"exchange\":{\"name\":\"$XC\",\"pair_whitelist\":$PAIRS,\"pair_blacklist\":$BLK}}" > $O/pl.json
 echo "=== $ARM $Y s$S $TR start $(date -u +%T)"
 freqtrade backtesting --config $RW/cfg/exampleconfig.json --config $RW/cfg/trading_mode-$TM.json --config $RW/cfg/$CFG \
